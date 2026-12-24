@@ -1,0 +1,36 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+group = 'io.vvue.platform'
+version = '0.1.0'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+
+repositories { mavenCentral() }
+
+// Both applications supply their own MVC stack and SLF4J provider.
+dependencies {
+    compileOnly platform('org.springframework.boot:spring-boot-dependencies:3.5.4')
+    compileOnly 'org.springframework.boot:spring-boot-starter-web'
+
+    def boot4 = providers.gradleProperty('boot4').isPresent()
+    def boot = boot4 ? '4.2.0' : '3.5.4'
+    testImplementation platform("org.springframework.boot:spring-boot-dependencies:${boot}")
+    testImplementation boot4 ? 'org.springframework.boot:spring-boot-starter-webmvc' :
+            'org.springframework.boot:spring-boot-starter-web'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test { useJUnitPlatform() }
+publishing {
+    publications { starter(MavenPublication) { from components.java } }
+    repositories { maven { url = rootProject.layout.buildDirectory.dir('repo') } }
+}
+
+sourceSets.test.java.srcDir rootProject.file('verification')
