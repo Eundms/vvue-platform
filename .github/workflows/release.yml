@@ -22,10 +22,10 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
@@ -53,7 +53,7 @@ jobs:
           jar="vvue-logging-spring-boot-starter-$VERSION.jar"
           cmp "vvue-logging-spring-boot-starter/build/libs/$jar" "verification/build/download/$jar"
           sha256sum "verification/build/download/$jar"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: verified-starter
           path: verification/build/download/*.jar
