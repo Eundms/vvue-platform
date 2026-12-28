@@ -1,0 +1,16 @@
+repositories {
+    maven {
+        url = uri('https://maven.pkg.github.com/eundms/vvue-platform')
+        credentials {
+            username = providers.environmentVariable('GITHUB_ACTOR').get()
+            password = providers.environmentVariable('GITHUB_TOKEN').get()
+        }
+        content { includeGroup 'io.vvue.platform' }
+    }
+}
+configurations { starter }
+dependencies { starter "io.vvue.platform:vvue-logging-spring-boot-starter:${providers.gradleProperty('versionToVerify').get()}" }
+tasks.register('download', Copy) {
+    from configurations.starter
+    into layout.buildDirectory.dir('download')
+}

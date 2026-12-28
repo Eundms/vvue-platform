@@ -1,0 +1,61 @@
+name: Logging Starter
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Only download and verify the current version
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: vvue-logging-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check version and run both test suites
+        run: |
+          version=$(./gradlew -q :vvue-logging-spring-boot-starter:properties --property version | awk '/^version: / {print $2}')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$GITHUB_REF_TYPE" != tag || "$GITHUB_REF_NAME" == "v$version" ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          ./gradlew clean test jar
+          ./gradlew test -Pboot4
+      - name: Publish Maven package
+        if: github.event_name == 'push' || !inputs.verify_only
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./gradlew --no-daemon publishStarterPublicationToGitHubPackagesRepository
+      - name: Resolve Maven coordinates and compare JAR
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          for delay in 0 5 15 30; do
+            sleep "$delay"
+            ./gradlew --no-daemon -p verification -PversionToVerify="$VERSION" download --refresh-dependencies && break
+          done
+          jar="vvue-logging-spring-boot-starter-$VERSION.jar"
+          cmp "vvue-logging-spring-boot-starter/build/libs/$jar" "verification/build/download/$jar"
+          sha256sum "verification/build/download/$jar"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-starter
+          path: verification/build/download/*.jar
+          retention-days: 1
+          if-no-files-found: error

@@ -2,52 +2,26 @@
 
 Spring MVC 서비스에서 사용하는 공통 라이브러리입니다. 첫 모듈은 HTTP 요청 완료 로그를 남기는 `io.vvue.platform:vvue-logging-spring-boot-starter:0.1.0`입니다.
 
-## 빠른 시작
+## GitHub Packages
 
-JDK 21을 사용합니다. 두 서비스와 같은 상위 폴더에 이 저장소를 복제하고 아래 명령을 실행합니다. 결과는 이 저장소의 `build/repo`에만 생성됩니다.
+JDK 21과 Gradle을 사용합니다. 패키지 경로는 `https://maven.pkg.github.com/eundms/vvue-platform`입니다. 기존 MVC와 SLF4J 구현을 사용하며 소비 앱의 Spring Boot 버전을 변경하지 않습니다.
 
-```sh
-./gradlew clean test
-./gradlew test -Pboot4
-./gradlew publish
-```
+### 릴리스
 
-소비 프로젝트의 기존 Spring MVC와 SLF4J 2 구현을 사용합니다. Starter는 Spring Boot, Tomcat, Logback 버전을 전이 의존성으로 지정하지 않습니다.
+1. 모듈의 version을 새 버전으로 변경하고 `./gradlew clean test jar`, `./gradlew test -Pboot4`를 실행합니다.
+2. 검증한 커밋에 버전과 같은 태그(예: `v0.1.0`)를 붙여 푸시합니다. Logging Starter 워크플로가 두 버전을 검사하고 저장소 전용 토큰으로 Maven 패키지를 게시합니다.
+3. 별도 Gradle 빌드가 원격에서 좌표로 다시 받아 JAR를 비교합니다. 게시 이후 검증만 재시도할 때는 해당 태그에서 Run workflow의 verify_only를 켭니다. 동일 버전을 덮어쓰지 않습니다.
 
-### VVUE API · Java · Spring Boot 3.5.4
+### 소비 앱
 
-`settings.gradle`의 기존 `dependencyResolutionManagement.repositories` 안에 다음 저장소를 추가합니다. 프로젝트 저장소 추가 금지 정책을 유지합니다.
+패키지를 읽을 수 있는 계정의 이름과 읽기 전용 토큰을 `GPR_USER`, `GPR_TOKEN`으로 공급합니다. 로컬은 사용자 Gradle 속성 `gpr.user`, `gpr.key`도 지원합니다. 개인 토큰은 classic의 read:packages 권한 및 비공개 저장소 읽기 접근이 필요합니다. 토큰을 저장소 파일이나 명령 인수에 쓰지 않습니다. CI에서는 신뢰하는 빌드 단계에만 읽기용 자격 증명을 제공합니다.
 
-```groovy
-exclusiveContent {
-    forRepository { maven { url = uri('../vvue-platform/build/repo') } }
-    filter { includeGroup 'io.vvue.platform' }
-}
-```
+두 API의 연동 브랜치에서는 `./gradlew -PvvueLogging=true bootJar`로 활성화합니다. 기본 빌드는 비공개 패키지를 요청하지 않습니다. 이 옵션으로 빌드된 JAR는 실행 중 레지스트리 연결이 필요 없습니다.
 
-`build.gradle`의 dependencies 블록에 추가합니다.
-
-```groovy
-implementation 'io.vvue.platform:vvue-logging-spring-boot-starter:0.1.0'
-```
-
-### Promotion API · Kotlin · Spring Boot 4.2.0
-
-`build.gradle.kts`에 추가합니다.
-
-```kotlin
-repositories {
-    exclusiveContent {
-        forRepository { maven { url = uri("../vvue-platform/build/repo") } }
-        filter { includeGroup("io.vvue.platform") }
-    }
-}
-dependencies {
-    implementation("io.vvue.platform:vvue-logging-spring-boot-starter:0.1.0")
-}
-```
-
-CI에서 사용하려면 동일한 디렉터리 구조로 두 저장소를 체크아웃하고 먼저 Starter를 빌드하거나 별도의 사설 Maven 저장소에 게시해야 합니다.
+| 서비스 | 저장소 설정 | 의존성 |
+| --- | --- | --- |
+| VVUE API | settings.gradle 의 dependencyResolutionManagement | `implementation 'io.vvue.platform:vvue-logging-spring-boot-starter:0.1.0'` |
+| Promotion API | build.gradle.kts 의 repositories | `implementation("io.vvue.platform:vvue-logging-spring-boot-starter:0.1.0")` |
 
 ## 설정
 
